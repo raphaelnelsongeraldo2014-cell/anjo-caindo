@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090a0c" />
+    <title>vandagodkps — Links</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <audio id="backgroundAudio" loop preload="auto">
+      <source src="assets/background.mp3" type="audio/mpeg" />
+    </audio>
+    <video id="ambientVideo" class="ambient-video" autoplay muted loop playsinline aria-hidden="true">
+      <source src="assets/background.mp4?v=limaz7717592247289531655" type="video/mp4" />
+    </video>
+    <div class="noise" aria-hidden="true"></div>
+    <div class="orb orb-one" aria-hidden="true"></div>
+    <div class="orb orb-two" aria-hidden="true"></div>
+
+    <main class="profile-shell">
+      <section class="profile-card" aria-label="Perfil">
+        <div class="banner">
+          <div class="banner-grid" aria-hidden="true"></div>
+        </div>
+
+        <div class="profile-content">
+          <div class="avatar-wrap">
+            <div class="avatar" aria-label="Avatar do perfil">
+              <img src="assets/avatar.jfif" alt="Foto de perfil" />
+            </div>
+            <span class="status-dot" title="Online"></span>
+          </div>
+
+          <div class="profile-heading">
+            <div>
+              <h1>vandagodkps <span class="verified" aria-label="Verificado">✓</span></h1>
+              <p class="handle">@vandagodkps</p>
+            </div>
+            <button class="icon-button" id="themeButton" type="button" aria-label="Alternar brilho">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42" />
+                <circle cx="12" cy="12" r="4" />
+              </svg>
+            </button>
+          </div>
+
+          <p class="bio">Criando coisas na internet.<br />Sempre em movimento.</p>
+
+          <div class="meta-row">
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              Brasil
+            </span>
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              Disponível
+            </span>
+          </div>
+
+          <nav class="links" aria-label="Links sociais">
+            <a class="link-row featured" href="#" aria-label="Discord">
+              <span class="link-icon discord">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 5.3A16 16 0 0 0 15 4l-.5 1a13 13 0 0 0-5 0L9 4a16 16 0 0 0-3.9 1.3C2.6 9.1 1.9 12.8 2.2 16.4A16 16 0 0 0 7 19l1.2-1.7a10 10 0 0 1-1.9-.9l.5-.4a11.5 11.5 0 0 0 10.4 0l.5.4a10 10 0 0 1-1.9.9L17 19a16 16 0 0 0 4.8-2.6c.4-4.2-.7-7.8-2.9-11.1ZM9.1 14.6c-.9 0-1.7-.8-1.7-1.9 0-1 .7-1.9 1.7-1.9s1.7.8 1.7 1.9c0 1-.7 1.9-1.7 1.9Zm5.8 0c-.9 0-1.7-.8-1.7-1.9 0-1 .7-1.9 1.7-1.9s1.7.8 1.7 1.9c0 1-.7 1.9-1.7 1.9Z"/></svg>
+              </span>
+              <span class="link-label">
+                <strong>Discord</strong>
+                <small>Hidexzinho</small>
+              </span>
+              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+
+            <a class="link-row" href="#" aria-label="Instagram">
+              <span class="link-icon instagram">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".7" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <span class="link-label">
+                <strong>Instagram</strong>
+                <small>@vandagodkps</small>
+              </span>
+              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+
+            <a class="link-row" href="https://www.tiktok.com/@vandagodkps" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+              <span class="link-icon tiktok">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4v10.2a4.8 4.8 0 1 1-3.5-4.6V12a2.3 2.3 0 1 0 1.5 2.2V4h2.7a5.2 5.2 0 0 0 4.3 4.7V11a7.7 7.7 0 0 1-5-1.8V4Z"/></svg>
+              </span>
+              <span class="link-label">
+                <strong>TikTok</strong>
+                <small>Me siga</small>
+              </span>
+              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+
+            <a class="link-row" href="#" aria-label="GitHub">
+              <span class="link-icon github">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.84c.85 0 1.71.11 2.51.34 1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+              </span>
+              <span class="link-label">
+                <strong>GitHub</strong>
+                <small>Veja meus projetos</small>
+              </span>
+              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+          </nav>
+
+          <button class="share-button" id="shareButton" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+            Compartilhar perfil
+          </button>
+        </div>
+      </section>
+      <p class="footer">DESIGN ORIGINAL · 2026</p>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">Link copiado!</div>
+    <script src="script.js"></script>
+  </body>
+</html>
