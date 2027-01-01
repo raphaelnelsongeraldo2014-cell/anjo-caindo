@@ -2,6 +2,8 @@ package com.anjocaido.mobile;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -27,13 +29,23 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.NetworkInterface;
 import java.net.Socket;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.cert.Certificate;
+import java.security.cert.X509Certificate;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -118,14 +130,14 @@ public class MainActivity extends Activity {
         page.addView(menuHeading);
 
         String[] labels = {
-                "Consultar informacoes de um IP publico",
-                "Ver informacoes da rede local",
-                "Testar conexao com a internet",
-                "Consultar DNS de example.com",
-                "Ver status do Firewall do Windows",
-                "Consultar clima de uma cidade",
-                "Ver dados deste dispositivo",
-                "Validar digitos de um CPF localmente"
+                "Diagnostico web",
+                "Consultar IP publico",
+                "Teste TCP (porta 80 ou 443)",
+                "Verificar certificado SSL/TLS",
+                "Auditoria passiva de cabecalhos HTTP",
+                "Ver logs locais",
+                "Exportar logs",
+                "Informacoes do sistema"
         };
         menuButtons = new Button[labels.length];
         for (int i = 0; i < labels.length; i++) {
@@ -163,7 +175,7 @@ public class MainActivity extends Activity {
         page.addView(prompt);
 
         TextView privacy = text(
-                "CPF validado localmente. Consultas de IP e clima usam APIs publicas.",
+                "Diagnosticos passivos para sites publicos autorizados. Logs locais nao guardam IPs ou URLs.",
                 10, MUTED, false);
         privacy.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
         privacy.setPadding(dp(2), dp(16), dp(2), 0);
@@ -174,37 +186,45 @@ public class MainActivity extends Activity {
     private void handleOption(int option) {
         switch (option) {
             case 1:
-                ask("Consultar IP publico", "Digite um IPv4 publico", InputType.TYPE_CLASS_TEXT,
-                        value -> runTask(() -> lookupIp(value)));
+                ask("Diagnostico web", "URL HTTPS do seu site autorizado",
+                        InputType.TYPE_CLASS_TEXT,
+                        value -> runTask("Diagnostico web", () -> diagnoseWeb(value)));
                 break;
             case 2:
-                showResult("REDE LOCAL\n\n" + localNetworkInfo());
+                ask("Consultar IP publico", "Digite um IPv4 publico",
+                        InputType.TYPE_CLASS_TEXT,
+                        value -> runTask("Consultar IP publico", () -> lookupIp(value)));
                 break;
             case 3:
-                runTask(this::testConnection);
+                ask("Teste TCP", "Host publico do seu site autorizado",
+                        InputType.TYPE_CLASS_TEXT,
+                        host -> ask("Teste TCP", "Porta web: 80 ou 443",
+                                InputType.TYPE_CLASS_NUMBER,
+                                port -> runTask("Teste TCP", () -> testTcp(host, port))));
                 break;
             case 4:
-                runTask(this::lookupDns);
+                ask("Verificar SSL/TLS", "URL HTTPS do seu site autorizado",
+                        InputType.TYPE_CLASS_TEXT,
+                        value -> runTask("Verificar SSL/TLS", () -> inspectTls(value)));
                 break;
             case 5:
-                showResult("FIREWALL\n\nA consulta do status do Firewall do Windows existe na versao para PC. " +
-                        "No Android, o sistema gerencia essa protecao automaticamente.");
+                ask("Auditoria HTTP", "URL HTTPS do seu site autorizado",
+                        InputType.TYPE_CLASS_TEXT,
+                        value -> runTask("Auditoria HTTP", () -> auditHttpHeaders(value)));
                 break;
             case 6:
-                ask("Consultar clima", "Digite o nome da cidade", InputType.TYPE_CLASS_TEXT,
-                        value -> runTask(() -> lookupWeather(value)));
+                showResult(readLogs());
+                recordAction("Ver logs locais");
                 break;
             case 7:
+                recordAction("Exportar logs");
+                requestLogExport();
+                break;
+            case 8:
                 showResult("ESTE DISPOSITIVO\n\nModelo: " + Build.MANUFACTURER + " " + Build.MODEL
                         + "\nAndroid: " + Build.VERSION.RELEASE
                         + "\nVersao do sistema: API " + Build.VERSION.SDK_INT);
-                break;
-            case 8:
-                ask("Validar CPF localmente", "Digite o CPF (nao sera enviado nem salvo)",
-                        InputType.TYPE_CLASS_NUMBER,
-                        value -> showResult(validateCpf(value)
-                                ? "CPF\n\nOs digitos verificadores sao validos.\nIsso nao confirma titularidade ou cadastro."
-                                : "CPF\n\nFormato ou digitos verificadores invalidos.\nO numero foi verificado localmente e nao foi enviado nem salvo."));
+                recordAction("Informacoes do sistema");
                 break;
             default:
                 showResult("Opcao nao disponivel.");
@@ -239,6 +259,10 @@ public class MainActivity extends Activity {
     }
 
     private void runTask(BackgroundAction action) {
+        runTask(null, action);
+    }
+
+    private void runTask(String logLabel, BackgroundAction action) {
         showResult("Consultando... aguarde.");
         setButtonsEnabled(false);
         worker.execute(() -> {
@@ -252,12 +276,218 @@ public class MainActivity extends Activity {
             mainHandler.post(() -> {
                 setButtonsEnabled(true);
                 showResult(finalResult);
+                if (logLabel != null) recordAction(logLabel);
             });
         });
     }
 
     private interface BackgroundAction {
         String run() throws Exception;
+    }
+
+    private String diagnoseWeb(String rawUrl) throws Exception {
+        URL url = requirePublicHttps(rawUrl);
+        long started = System.nanoTime();
+        HttpsURLConnection connection = openHttpsHead(url);
+        try {
+            int status = connection.getResponseCode();
+            long elapsedMs = (System.nanoTime() - started) / 1_000_000;
+            String result = "DIAGNOSTICO WEB\n\nHost: " + url.getHost()
+                    + "\nResposta HTTPS: " + status
+                    + "\nTempo: " + elapsedMs + " ms";
+            if (status >= 300 && status < 400) {
+                result += "\nRedirecionamento detectado; nao foi seguido.";
+            }
+            return result;
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private String testTcp(String rawHost, String rawPort) throws Exception {
+        if (!"80".equals(rawPort) && !"443".equals(rawPort)) {
+            return "Por seguranca, o teste TCP permite apenas as portas web 80 e 443.";
+        }
+        InetAddress[] addresses = resolvePublicHost(rawHost.trim());
+        long started = System.nanoTime();
+        try (Socket socket = new Socket()) {
+            socket.connect(new java.net.InetSocketAddress(addresses[0], Integer.parseInt(rawPort)), 4000);
+        }
+        long elapsedMs = (System.nanoTime() - started) / 1_000_000;
+        return "TESTE TCP\n\nConexao com " + rawHost.trim() + ":" + rawPort
+                + " concluida em " + elapsedMs + " ms.";
+    }
+
+    private String inspectTls(String rawUrl) throws Exception {
+        URL url = requirePublicHttps(rawUrl);
+        HttpsURLConnection connection = openHttpsHead(url);
+        try {
+            int status = connection.getResponseCode();
+            String cipher = connection.getCipherSuite();
+            Certificate[] certificates = connection.getServerCertificates();
+            if (certificates.length == 0 || !(certificates[0] instanceof X509Certificate)) {
+                return "A conexao nao apresentou um certificado X.509 valido.";
+            }
+
+            X509Certificate certificate = (X509Certificate) certificates[0];
+            long remainingMs = certificate.getNotAfter().getTime() - System.currentTimeMillis();
+            long remainingDays = remainingMs / (24L * 60L * 60L * 1000L);
+            SimpleDateFormat expiryFormat = new SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm 'UTC'", Locale.ROOT);
+            expiryFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
+            return "SSL/TLS\n\nHTTPS validado para: " + url.getHost()
+                    + "\nStatus HTTP: " + status
+                    + "\nCifra: " + cipher
+                    + "\nCertificado expira: " + expiryFormat.format(certificate.getNotAfter())
+                    + "\nDias restantes: " + remainingDays;
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private String auditHttpHeaders(String rawUrl) throws Exception {
+        URL url = requirePublicHttps(rawUrl);
+        HttpsURLConnection connection = openHttpsHead(url);
+        try {
+            int status = connection.getResponseCode();
+            String[] headers = {
+                    "Strict-Transport-Security",
+                    "Content-Security-Policy",
+                    "X-Content-Type-Options",
+                    "X-Frame-Options",
+                    "Referrer-Policy"
+            };
+            StringBuilder result = new StringBuilder("AUDITORIA PASSIVA HTTP\n\nHost: ")
+                    .append(url.getHost()).append("\nResposta: ").append(status);
+            for (String header : headers) {
+                result.append("\n[")
+                        .append(connection.getHeaderField(header) == null ? "--" : "OK")
+                        .append("] ").append(header);
+            }
+            result.append("\n\nFoi enviada apenas uma requisicao HEAD.");
+            return result.toString();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private URL requirePublicHttps(String rawUrl) throws Exception {
+        URL url = new URL(rawUrl.trim());
+        if (!"https".equalsIgnoreCase(url.getProtocol())
+                || url.getHost().isEmpty()
+                || url.getUserInfo() != null
+                || (url.getPort() != -1 && url.getPort() != 443)) {
+            throw new IllegalArgumentException(
+                    "Informe uma URL HTTPS valida, sem credenciais, na porta padrao 443.");
+        }
+        resolvePublicHost(url.getHost());
+        return url;
+    }
+
+    private InetAddress[] resolvePublicHost(String host) throws Exception {
+        if (host.isEmpty() || "localhost".equalsIgnoreCase(host)
+                || host.toLowerCase(Locale.ROOT).endsWith(".localhost")
+                || host.toLowerCase(Locale.ROOT).endsWith(".local")) {
+            throw new IllegalArgumentException("Use somente um host publico autorizado.");
+        }
+        InetAddress[] addresses = InetAddress.getAllByName(host);
+        if (addresses.length == 0) throw new IOException("O host nao resolveu para um IP.");
+        for (InetAddress address : addresses) {
+            if (!isPublicAddress(address)) {
+                throw new IllegalArgumentException(
+                        "O host precisa resolver somente para enderecos IP publicos.");
+            }
+        }
+        return addresses;
+    }
+
+    private boolean isPublicAddress(InetAddress address) {
+        if (address.isAnyLocalAddress() || address.isLoopbackAddress()
+                || address.isLinkLocalAddress() || address.isSiteLocalAddress()
+                || address.isMulticastAddress()) {
+            return false;
+        }
+        byte[] bytes = address.getAddress();
+        if (address instanceof Inet4Address) {
+            int first = bytes[0] & 0xff;
+            int second = bytes[1] & 0xff;
+            int third = bytes[2] & 0xff;
+            return first != 0 && first != 10 && first != 127 && first < 224
+                    && !(first == 100 && second >= 64 && second <= 127)
+                    && !(first == 169 && second == 254)
+                    && !(first == 172 && second >= 16 && second <= 31)
+                    && !(first == 192 && (second == 0 || second == 2 || second == 168))
+                    && !(first == 192 && second == 88 && third == 99)
+                    && !(first == 198 && (second == 18 || second == 19 || second == 51))
+                    && !(first == 203 && second == 0 && third == 113);
+        }
+        if (address instanceof Inet6Address) {
+            return (bytes[0] & 0xe0) == 0x20
+                    && !(bytes[0] == 0x20 && bytes[1] == 0x01
+                    && (bytes[2] & 0xff) == 0x0d && (bytes[3] & 0xff) == 0xb8);
+        }
+        return false;
+    }
+
+    private HttpsURLConnection openHttpsHead(URL url) throws IOException {
+        HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
+        connection.setRequestMethod("HEAD");
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(8000);
+        connection.setReadTimeout(8000);
+        connection.setRequestProperty("User-Agent", "AnjoCaidoMobile/1.0");
+        return connection;
+    }
+
+    private void recordAction(String label) {
+        String timestamp = new SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
+        try (OutputStream output = openFileOutput("panel.log", MODE_APPEND)) {
+            output.write((timestamp + " | " + label + "\n").getBytes(StandardCharsets.UTF_8));
+        } catch (IOException error) {
+            resultView.append("\n\nNao foi possivel gravar logs locais: " + safeMessage(error));
+        }
+    }
+
+    private String readLogs() {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(openFileInput("panel.log"), StandardCharsets.UTF_8))) {
+            StringBuilder result = new StringBuilder("LOGS LOCAIS\n\n");
+            String line;
+            while ((line = reader.readLine()) != null) result.append(line).append('\n');
+            return result.toString();
+        } catch (java.io.FileNotFoundException error) {
+            return "LOGS LOCAIS\n\nNenhuma atividade registrada ainda.";
+        } catch (IOException error) {
+            return "Nao foi possivel ler os logs: " + safeMessage(error);
+        }
+    }
+
+    private void requestLogExport() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_TITLE, "anjo_caido_logs.txt");
+        startActivityForResult(intent, 204);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != 204 || resultCode != RESULT_OK || data == null) return;
+        Uri destination = data.getData();
+        if (destination == null) {
+            showResult("Nenhum arquivo foi selecionado para exportacao.");
+            return;
+        }
+        try (OutputStream output = getContentResolver().openOutputStream(destination)) {
+            if (output == null) throw new IOException("Nao foi possivel abrir o arquivo escolhido.");
+            output.write(readLogs().getBytes(StandardCharsets.UTF_8));
+            showResult("Logs exportados para o arquivo escolhido.\n"
+                    + "O arquivo contem somente datas e nomes das funcoes, sem IPs ou URLs.");
+        } catch (IOException error) {
+            showResult("Falha ao exportar logs: " + safeMessage(error));
+        }
     }
 
     private String lookupIp(String rawIp) throws Exception {
