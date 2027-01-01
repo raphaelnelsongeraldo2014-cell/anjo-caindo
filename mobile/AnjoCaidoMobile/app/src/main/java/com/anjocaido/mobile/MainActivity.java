@@ -24,6 +24,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import javax.net.ssl.HttpsURLConnection;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
