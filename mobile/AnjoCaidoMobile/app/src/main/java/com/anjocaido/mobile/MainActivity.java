@@ -82,18 +82,24 @@ public class MainActivity extends Activity {
         page.setPadding(dp(20), dp(28), dp(20), dp(28));
         scroll.addView(page);
 
-        TextView eyebrow = text("PAINEL PESSOAL · FERRAMENTAS SEGURAS", 11, MUTED, true);
-        eyebrow.setLetterSpacing(0.08f);
-        page.addView(eyebrow);
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        page.addView(brandRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView title = text(renderAsciiLogo(), 8, ACCENT, true);
+        title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        title.setShadowLayer(dp(1), dp(1), dp(1), Color.rgb(112, 0, 100));
+        title.setIncludeFontPadding(false);
+        title.setLineSpacing(0, 1f);
+        brandRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         FrameLayout avatarFrame = new FrameLayout(this);
         avatarFrame.setBackground(oval(ACCENT));
-        avatarFrame.setPadding(dp(3), dp(3), dp(3), dp(3));
-        LinearLayout.LayoutParams avatarFrameParams = new LinearLayout.LayoutParams(dp(88), dp(88));
-        avatarFrameParams.gravity = Gravity.CENTER_HORIZONTAL;
-        avatarFrameParams.topMargin = dp(18);
-        avatarFrameParams.bottomMargin = dp(10);
-        page.addView(avatarFrame, avatarFrameParams);
+        avatarFrame.setPadding(dp(2), dp(2), dp(2), dp(2));
+        LinearLayout.LayoutParams avatarFrameParams = new LinearLayout.LayoutParams(dp(48), dp(48));
+        avatarFrameParams.leftMargin = dp(6);
+        brandRow.addView(avatarFrame, avatarFrameParams);
 
         ImageView avatar = new ImageView(this);
         avatar.setImageResource(R.drawable.profile_photo);
@@ -108,17 +114,9 @@ public class MainActivity extends Activity {
         avatarFrame.addView(avatar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        TextView title = text("ANJO\nCAIDO", 40, ACCENT, true);
-        title.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        title.setShadowLayer(dp(2), dp(3), dp(3), Color.rgb(112, 0, 100));
-        title.setLetterSpacing(0.04f);
-        title.setLineSpacing(-dp(5), 1f);
-        title.setPadding(0, dp(4), 0, dp(2));
-        page.addView(title);
-
-        TextView subtitle = text("FERRAMENTAS DE REDE  •  VERSAO 1.0", 11, MUTED, true);
+        TextView subtitle = text("FERRAMENTAS DE DIAGNOSTICO  •  VERSAO 1.0", 10, MUTED, true);
         subtitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        subtitle.setPadding(0, 0, 0, dp(22));
+        subtitle.setPadding(0, dp(12), 0, dp(14));
         page.addView(subtitle);
 
         View divider = new View(this);
@@ -126,35 +124,37 @@ public class MainActivity extends Activity {
         page.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
-        TextView menuHeading = text("ESCOLHA UMA FUNCAO", 12, CYAN, true);
+        TextView menuHeading = text("MENU PRINCIPAL", 11, CYAN, true);
         menuHeading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        menuHeading.setPadding(0, dp(22), 0, dp(10));
+        menuHeading.setPadding(0, dp(12), 0, dp(8));
         page.addView(menuHeading);
 
         String[] labels = {
-                "Diagnostico web",
-                "Consultar IP publico",
-                "Teste TCP (porta 80 ou 443)",
-                "Verificar certificado SSL/TLS",
-                "Auditoria passiva de cabecalhos HTTP",
-                "Ver logs locais",
-                "Exportar logs",
-                "Informacoes do sistema"
+                "Diagnostico Web",
+                "IP Publico",
+                "Teste TCP",
+                "SSL/TLS",
+                "Auditoria HTTP",
+                "Logs",
+                "Exportar Logs",
+                "Sistema",
+                "Sair"
         };
         menuButtons = new Button[labels.length];
         for (int i = 0; i < labels.length; i++) {
-            final int option = i + 1;
+            final int option = i == labels.length - 1 ? 0 : i + 1;
             Button button = new Button(this);
             button.setAllCaps(false);
-            button.setText("[" + option + "] " + labels[i]);
-            button.setTextColor(i == 0 ? CYAN : TEXT);
-            button.setTextSize(13);
+            String numberLabel = option == 0 ? "0" : Integer.toString(option);
+            button.setText("[" + numberLabel + "] " + labels[i]);
+            button.setTextColor(option == 0 ? ACCENT : TEXT);
+            button.setTextSize(14);
             button.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             button.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-            button.setPadding(dp(8), 0, dp(8), 0);
+            button.setPadding(0, 0, dp(4), 0);
             button.setBackgroundColor(Color.TRANSPARENT);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(34));
             page.addView(button, params);
             menuButtons[i] = button;
             button.setOnClickListener(v -> handleOption(option));
@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
         resultParams.topMargin = dp(12);
         page.addView(resultView, resultParams);
 
-        TextView prompt = text("ANJO CAIDO >", 13, CYAN, true);
+        TextView prompt = text("ANJO CAIDO >", 12, ACCENT, true);
         prompt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         prompt.setPadding(0, dp(12), 0, 0);
         page.addView(prompt);
@@ -228,8 +228,39 @@ public class MainActivity extends Activity {
                         + "\nVersao do sistema: API " + Build.VERSION.SDK_INT);
                 recordAction("Informacoes do sistema");
                 break;
+            case 0:
+                finish();
+                break;
             default:
                 showResult("Opcao nao disponivel.");
+        }
+    }
+
+    private String renderAsciiLogo() {
+        StringBuilder logo = new StringBuilder();
+        for (int row = 0; row < 5; row++) {
+            for (char letter : "ANJO".toCharArray()) {
+                logo.append(glyph(letter)[row]).append(' ');
+            }
+            logo.append("  ");
+            for (char letter : "CAIDO".toCharArray()) {
+                logo.append(glyph(letter)[row]).append(' ');
+            }
+            if (row < 4) logo.append('\n');
+        }
+        return logo.toString();
+    }
+
+    private String[] glyph(char letter) {
+        switch (letter) {
+            case 'A': return new String[]{" ### ", "#   #", "#####", "#   #", "#   #"};
+            case 'N': return new String[]{"#   #", "##  #", "# # #", "#  ##", "#   #"};
+            case 'J': return new String[]{"  ###", "    #", "    #", "#   #", " ### "};
+            case 'O': return new String[]{" ### ", "#   #", "#   #", "#   #", " ### "};
+            case 'C': return new String[]{" ### ", "#   #", "#    ", "#   #", " ### "};
+            case 'I': return new String[]{"#####", "  #  ", "  #  ", "  #  ", "#####"};
+            case 'D': return new String[]{"#### ", "#   #", "#   #", "#   #", "#### "};
+            default: return new String[]{"     ", "     ", "     ", "     ", "     "};
         }
     }
 
