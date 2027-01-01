@@ -15,6 +15,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -67,6 +69,28 @@ public class MainActivity extends Activity {
         TextView eyebrow = text("PAINEL PESSOAL · FERRAMENTAS SEGURAS", 11, MUTED, true);
         eyebrow.setLetterSpacing(0.08f);
         page.addView(eyebrow);
+
+        FrameLayout avatarFrame = new FrameLayout(this);
+        avatarFrame.setBackground(oval(RED));
+        avatarFrame.setPadding(dp(3), dp(3), dp(3), dp(3));
+        LinearLayout.LayoutParams avatarFrameParams = new LinearLayout.LayoutParams(dp(88), dp(88));
+        avatarFrameParams.gravity = Gravity.CENTER_HORIZONTAL;
+        avatarFrameParams.topMargin = dp(18);
+        avatarFrameParams.bottomMargin = dp(10);
+        page.addView(avatarFrame, avatarFrameParams);
+
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(R.drawable.profile_photo);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setClipToOutline(true);
+        avatar.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        avatarFrame.addView(avatar, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView title = text("ANJO\nCAIDO", 42, RED, true);
         title.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
@@ -409,6 +433,13 @@ public class MainActivity extends Activity {
         background.setColor(color);
         background.setCornerRadius(radius);
         background.setStroke(dp(1), strokeColor);
+        return background;
+    }
+
+    private GradientDrawable oval(int color) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setShape(GradientDrawable.OVAL);
         return background;
     }
 
