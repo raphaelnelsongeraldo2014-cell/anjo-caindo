@@ -13,6 +13,7 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -39,7 +40,8 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final int BACKGROUND = Color.rgb(13, 13, 16);
     private static final int SURFACE = Color.rgb(27, 27, 32);
-    private static final int RED = Color.rgb(255, 65, 75);
+    private static final int ACCENT = Color.rgb(238, 0, 214);
+    private static final int CYAN = Color.rgb(76, 222, 222);
     private static final int TEXT = Color.rgb(244, 242, 244);
     private static final int MUTED = Color.rgb(164, 160, 166);
 
@@ -71,7 +73,7 @@ public class MainActivity extends Activity {
         page.addView(eyebrow);
 
         FrameLayout avatarFrame = new FrameLayout(this);
-        avatarFrame.setBackground(oval(RED));
+        avatarFrame.setBackground(oval(ACCENT));
         avatarFrame.setPadding(dp(3), dp(3), dp(3), dp(3));
         LinearLayout.LayoutParams avatarFrameParams = new LinearLayout.LayoutParams(dp(88), dp(88));
         avatarFrameParams.gravity = Gravity.CENTER_HORIZONTAL;
@@ -92,22 +94,26 @@ public class MainActivity extends Activity {
         avatarFrame.addView(avatar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        TextView title = text("ANJO\nCAIDO", 42, RED, true);
-        title.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
-        title.setLineSpacing(-dp(3), 1f);
-        title.setPadding(0, dp(12), 0, dp(2));
+        TextView title = text("ANJO\nCAIDO", 40, ACCENT, true);
+        title.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        title.setShadowLayer(dp(2), dp(3), dp(3), Color.rgb(112, 0, 100));
+        title.setLetterSpacing(0.04f);
+        title.setLineSpacing(-dp(5), 1f);
+        title.setPadding(0, dp(4), 0, dp(2));
         page.addView(title);
 
-        TextView subtitle = text("Diagnostico de rede e consultas publicas", 14, MUTED, false);
+        TextView subtitle = text("FERRAMENTAS DE REDE  •  VERSAO 1.0", 11, MUTED, true);
+        subtitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         subtitle.setPadding(0, 0, 0, dp(22));
         page.addView(subtitle);
 
         View divider = new View(this);
-        divider.setBackgroundColor(Color.rgb(59, 39, 43));
+        divider.setBackgroundColor(CYAN);
         page.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
-        TextView menuHeading = text("ESCOLHA UMA FUNCAO", 12, RED, true);
+        TextView menuHeading = text("ESCOLHA UMA FUNCAO", 12, CYAN, true);
+        menuHeading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         menuHeading.setPadding(0, dp(22), 0, dp(10));
         page.addView(menuHeading);
 
@@ -126,15 +132,15 @@ public class MainActivity extends Activity {
             final int option = i + 1;
             Button button = new Button(this);
             button.setAllCaps(false);
-            button.setText((option < 10 ? "0" : "") + option + "   " + labels[i]);
-            button.setTextColor(TEXT);
-            button.setTextSize(14);
+            button.setText("[" + option + "] " + labels[i]);
+            button.setTextColor(i == 0 ? CYAN : TEXT);
+            button.setTextSize(13);
+            button.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             button.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-            button.setPadding(dp(16), 0, dp(12), 0);
-            button.setBackground(rounded(SURFACE, dp(14), Color.rgb(50, 42, 47)));
+            button.setPadding(dp(8), 0, dp(8), 0);
+            button.setBackgroundColor(Color.TRANSPARENT);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
-            params.bottomMargin = dp(9);
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
             page.addView(button, params);
             menuButtons[i] = button;
             button.setOnClickListener(v -> handleOption(option));
@@ -144,15 +150,22 @@ public class MainActivity extends Activity {
         resultView.setGravity(Gravity.TOP | Gravity.LEFT);
         resultView.setPadding(dp(15), dp(15), dp(15), dp(15));
         resultView.setMinHeight(dp(110));
-        resultView.setBackground(rounded(SURFACE, dp(14), Color.rgb(50, 42, 47)));
+        resultView.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
+        resultView.setBackground(rounded(Color.rgb(11, 11, 13), dp(3), CYAN));
         LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         resultParams.topMargin = dp(12);
         page.addView(resultView, resultParams);
 
+        TextView prompt = text("ANJO CAIDO >", 13, CYAN, true);
+        prompt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        prompt.setPadding(0, dp(12), 0, 0);
+        page.addView(prompt);
+
         TextView privacy = text(
-                "O CPF e validado apenas neste dispositivo. Consultas de IP e clima usam servicos publicos.",
-                11, MUTED, false);
+                "CPF validado localmente. Consultas de IP e clima usam APIs publicas.",
+                10, MUTED, false);
+        privacy.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
         privacy.setPadding(dp(2), dp(16), dp(2), 0);
         page.addView(privacy);
         return scroll;
