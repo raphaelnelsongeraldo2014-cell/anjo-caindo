@@ -1,0 +1,55 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mobile/AnjoCaidoMobile/**"
+      - ".github/workflows/build-android.yml"
+    branches: ["main"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        working-directory: mobile/AnjoCaidoMobile
+        run: gradle --no-daemon assembleDebug
+
+      - name: Publish APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_tag="anjo-caido-android-v1.0.0"
+          apk_path="mobile/AnjoCaidoMobile/app/build/outputs/apk/debug/app-debug.apk"
+          if gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "$apk_path" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$release_tag" "$apk_path" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Anjo Caido Android v1.0.0" \
+              --notes "APK de teste instalavel do painel Anjo Caido para Android."
+          fi
